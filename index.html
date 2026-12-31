@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>デッドエア — DEAD AIR</title>
+<meta name="description" content="記録と信号でできた、無機質な画面のアドベンチャーゲーム。深夜2時47分、47秒間の無音の放送。">
+<link rel="stylesheet" href="css/style.css?v=20261231a">
+</head>
+<body>
+<div id="app">
+  <!-- 背景：監視カメラグリッド＋走査線 -->
+  <div id="desk-bg" aria-hidden="true">
+    <div id="cam-grid"></div>
+    <div id="scanlines"></div>
+    <div id="vignette"></div>
+  </div>
+
+  <!-- 上部バー -->
+  <header id="topbar">
+    <div class="tb-left">
+      <span class="tb-logo">DEAD&nbsp;AIR</span>
+      <span class="tb-sub">港南市 記録照合端末 / KŌNAN CITY RECORD TERMINAL</span>
+    </div>
+    <div class="tb-right">
+      <span id="rec-lamp"><span class="rec-dot"></span>REC</span>
+      <span id="timecode">02:46:52:00</span>
+      <button id="sound-toggle" type="button" title="仮BGM（WebAudio生成）のオン／オフ">SOUND: OFF</button>
+    </div>
+  </header>
+
+  <!-- 窓が開くデスク -->
+  <main id="stage" aria-label="作業デスク"></main>
+
+  <!-- 開いた記録のタスクバー -->
+  <nav id="taskbar" aria-label="記録ファイル"></nav>
+
+  <!-- 会話・地の文ウィンドウ -->
+  <section id="text-window" hidden>
+    <div id="speaker"></div>
+    <p id="text-body"></p>
+    <div id="choices"></div>
+    <div id="next-indicator" aria-hidden="true">▼</div>
+  </section>
+
+  <!-- 47秒の空白 -->
+  <div id="silence-overlay" hidden>
+    <div class="silence-time">02:47:00</div>
+    <canvas id="silence-wave" width="720" height="80"></canvas>
+    <div class="silence-label">— DEAD AIR —</div>
+  </div>
+
+  <!-- タイトル -->
+  <div id="title-screen">
+    <div class="title-inner">
+      <div class="title-kicker">KŌNAN CITY — 02:47 AM</div>
+      <h1 class="title-main">デッドエア</h1>
+      <div class="title-en">D E A D &nbsp; A I R</div>
+      <canvas id="title-wave" class="wave-canvas" data-mode="title" width="640" height="72"></canvas>
+      <p class="title-lead">深夜2時47分。防災無線に、47秒間の無音が流れた。<br>同じ時刻、警備員が一人、転落死していた。</p>
+      <button id="start-button" type="button">記録を開く</button>
+      <p class="title-note">クリック／タップ／Enter で文章送り。窓はタイトルバーをドラッグして動かせます。<br>第1章「デッドエア」冒頭の最小版です。画像・音楽は仮のものです。</p>
+    </div>
+  </div>
+
+  <!-- 終了画面 -->
+  <div id="end-screen" hidden>
+    <div class="title-inner">
+      <div class="title-kicker">CHAPTER 1 — DEAD AIR</div>
+      <h2 class="end-main">空白は、ちょうど47秒。</h2>
+      <p class="title-lead">最小版はここまでです。<br>次はジャズバー「ブルーアワー」へ。</p>
+      <button id="restart-button" type="button">最初から</button>
+    </div>
+  </div>
+</div>
+<script src="js/scenario.js?v=20261231a"></script>
+<script src="js/engine.js?v=20261231a"></script>
+</body>
+</html>
