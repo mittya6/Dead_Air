@@ -1,6 +1,6 @@
 /* デッドエア エンジン（最小版）
    窓の開閉・ドラッグ、タイプライター表示、常時アニメーション
-   （タイムコード／波形／砂嵐）、47秒の空白で全停止、仮BGM（WebAudio生成） */
+   （タイムコード／波形／砂嵐）、47秒の空白で全停止、BGM（場面別ループ音源） */
 "use strict";
 
 const $ = (s) => document.querySelector(s);
@@ -305,7 +305,7 @@ function silenceScene() {
     document.body.classList.add("frozen");
     textWindow.hidden = true;
     overlay.hidden = false;
-    setBgmGain(0);
+    bgmForSilence(true);
     /* 実際は47秒。最小版では約6秒に短縮（資料の設計どおり） */
     setTimeout(() => {
       overlay.hidden = true;
@@ -316,7 +316,7 @@ function silenceScene() {
       clockBase = Date.now();
       frozenAtMs = null;
       textWindow.hidden = false;
-      setBgmGain(bgmOn ? 1 : 0);
+      bgmForSilence(false);
       resolve();
     }, 6000);
   });
@@ -409,6 +409,7 @@ async function runScenario() {
     if (step.effect === "end") {
       textWindow.hidden = true;
       $("#end-screen").hidden = false;
+      playBgm("ending", 2000);
     }
   }
 }
@@ -417,90 +418,99 @@ $("#start-button").addEventListener("click", () => {
   $("#title-screen").style.display = "none";
   started = true;
   clockBase = Date.now();
-  initBgm();
+  playBgm("investigation", 1600);
   runScenario();
 });
 $("#restart-button").addEventListener("click", () => location.reload());
 
-/* ---------- 仮BGM：WebAudio生成の乾いたピアノトリオ風 ----------
-   本物のJAZZ素材が入るまでの仮置き。SOUNDボタンでオン／オフ。
-   オカルト場面（空白）では止まる。 */
-let audioCtx = null;
-let bgmGain = null;
-let bgmOn = false;
-let bgmTimer = null;
-const CHORDS = [
-  { bass: 73.42, notes: [293.66, 349.23, 440.0, 523.25] },   /* Dm9 */
-  { bass: 98.0, notes: [246.94, 349.23, 440.0, 587.33] },    /* G13 */
-  { bass: 65.41, notes: [329.63, 392.0, 493.88, 587.33] },   /* Cmaj9 */
-  { bass: 55.0, notes: [277.18, 392.0, 493.88, 587.33] }     /* A7系 */
-];
-let chordIndex = 0;
-function initBgm() {
-  if (audioCtx) return;
-  try {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    bgmGain = audioCtx.createGain();
-    bgmGain.gain.value = 0;
-    bgmGain.connect(audioCtx.destination);
-  } catch (e) { /* 音が出なくてもゲームは進む */ }
+/* ---------- BGM：場面別ループ音源（assets/bgm/） ----------
+   オリジナル作曲をローカルでレンダリングした音源（tools/make_bgm.py）。
+   タイトル＝静かなバラード、捜査＝乾いたピアノトリオ、終了＝温かいエレピ。
+   47秒の空白では止まり、復帰で戻る。SOUNDボタンでオン／オフ。
+   ブラウザの自動再生制限のため、最初のクリック／タップ／キー入力で鳴り始める。 */
+const BGM_EXT = (() => {
+  const probe = document.createElement("audio");
+  return probe.canPlayType('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
+})();
+const BGM_TRACKS = {
+  title:         { file: "assets/bgm/title",         volume: 0.5 },
+  investigation: { file: "assets/bgm/investigation", volume: 0.42 },
+  ending:        { file: "assets/bgm/ending",        volume: 0.5 }
+};
+let bgmOn = true;
+let bgmActive = "title";
+const bgmPlayers = {};
+const bgmFadeTimers = {};
+for (const [name, track] of Object.entries(BGM_TRACKS)) {
+  const audio = new Audio(`${track.file}.${BGM_EXT}`);
+  audio.loop = true;
+  audio.preload = "auto";
+  audio.volume = 0;
+  bgmPlayers[name] = audio;
 }
-function playTone(freq, at, dur, vol, type) {
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0, at);
-  gain.gain.linearRampToValueAtTime(vol, at + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  osc.connect(gain).connect(bgmGain);
-  osc.start(at);
-  osc.stop(at + dur + 0.1);
+function fadeBgm(name, target, ms, done) {
+  const audio = bgmPlayers[name];
+  clearInterval(bgmFadeTimers[name]);
+  const from = audio.volume;
+  const steps = Math.max(1, Math.round(ms / 50));
+  let step = 0;
+  bgmFadeTimers[name] = setInterval(() => {
+    step += 1;
+    audio.volume = from + (target - from) * (step / steps);
+    if (step >= steps) {
+      clearInterval(bgmFadeTimers[name]);
+      if (done) done();
+    }
+  }, 50);
 }
-function playBrush(at) {
-  const len = audioCtx.sampleRate * 0.5;
-  const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const src = audioCtx.createBufferSource();
-  src.buffer = buffer;
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = "highpass";
-  filter.frequency.value = 6000;
-  const gain = audioCtx.createGain();
-  gain.gain.value = 0.012;
-  src.connect(filter).connect(gain).connect(bgmGain);
-  src.start(at);
-}
-function scheduleChord() {
-  if (!audioCtx || !bgmOn) return;
-  const chord = CHORDS[chordIndex % CHORDS.length];
-  chordIndex += 1;
-  const now = audioCtx.currentTime + 0.05;
-  playTone(chord.bass, now, 2.2, 0.05, "sine");
-  chord.notes.forEach((freq, i) => {
-    playTone(freq, now + i * 0.07 + Math.random() * 0.03, 2.0, 0.022, "triangle");
-  });
-  /* 乾いたピアノの単音を少し遅れて */
-  if (Math.random() < 0.7) {
-    const melody = chord.notes[(Math.random() * chord.notes.length) | 0] * 2;
-    playTone(melody, now + 1.1 + Math.random() * 0.5, 1.4, 0.016, "sine");
+function playBgm(name, fadeMs = 1400) {
+  const prev = bgmActive;
+  bgmActive = name;
+  if (!bgmOn || frozen) return;
+  const audio = bgmPlayers[name];
+  if (prev !== name && !bgmPlayers[prev].paused) {
+    fadeBgm(prev, 0, fadeMs, () => bgmPlayers[prev].pause());
   }
-  playBrush(now + 0.6);
-  playBrush(now + 1.8);
-  bgmTimer = setTimeout(scheduleChord, 2400);
+  if (audio.paused) {
+    audio.play().catch(() => { /* 次の操作で再試行する */ });
+  }
+  fadeBgm(name, BGM_TRACKS[name].volume, fadeMs);
 }
-function setBgmGain(level) {
-  if (!audioCtx || !bgmGain) return;
-  bgmGain.gain.linearRampToValueAtTime(level * 0.9, audioCtx.currentTime + 0.4);
+function bgmForSilence(entering) {
+  const audio = bgmPlayers[bgmActive];
+  if (entering) {
+    fadeBgm(bgmActive, 0, 350, () => { if (frozen) audio.pause(); });
+  } else if (bgmOn) {
+    audio.play().catch(() => {});
+    fadeBgm(bgmActive, BGM_TRACKS[bgmActive].volume, 1000);
+  }
 }
+/* 最初の操作でタイトルBGMを開始（開始ボタン・SOUNDボタン自体は除く） */
+function unlockBgm(e) {
+  if (e.target.closest("#sound-toggle, #start-button, #restart-button")) return;
+  if (bgmOn && !frozen && bgmPlayers[bgmActive].paused) playBgm(bgmActive, 1200);
+}
+document.addEventListener("pointerdown", unlockBgm);
+document.addEventListener("keydown", unlockBgm);
 $("#sound-toggle").addEventListener("click", (e) => {
   e.stopPropagation();
-  initBgm();
-  if (!audioCtx) return;
-  audioCtx.resume();
   bgmOn = !bgmOn;
   e.currentTarget.textContent = bgmOn ? "SOUND: ON" : "SOUND: OFF";
-  if (bgmOn) { setBgmGain(frozen ? 0 : 1); scheduleChord(); }
-  else { setBgmGain(0); clearTimeout(bgmTimer); }
+  const audio = bgmPlayers[bgmActive];
+  if (bgmOn) {
+    if (!frozen) {
+      audio.play().catch(() => {});
+      fadeBgm(bgmActive, BGM_TRACKS[bgmActive].volume, 800);
+    }
+  } else {
+    fadeBgm(bgmActive, 0, 300, () => { if (!bgmOn) audio.pause(); });
+  }
+});
+/* 動作確認用（verify/playthrough.js が読む） */
+window.__deadAirBgm = () => ({
+  track: bgmActive,
+  on: bgmOn,
+  paused: bgmPlayers[bgmActive].paused,
+  volume: bgmPlayers[bgmActive].volume,
+  time: bgmPlayers[bgmActive].currentTime
 });

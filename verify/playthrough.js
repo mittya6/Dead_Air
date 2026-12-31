@@ -35,11 +35,18 @@ async function clickChoice(page, text) {
 
   await page.goto(URL);
   await sleep(900);
+  /* タイトル画面をクリックするとBGMが鳴り始める（自動再生制限対策） */
+  await page.click(".title-lead");
+  await sleep(1600);
+  const bgmTitle = await page.evaluate(() => window.__deadAirBgm());
+  console.log("bgm title:", JSON.stringify(bgmTitle));
   await page.screenshot({ path: path.join(__dirname, "01-title.png") });
   console.log("title ok:", await page.textContent(".title-main"));
 
   await page.click("#start-button");
   await sleep(600);
+  const bgmInv = await page.evaluate(() => window.__deadAirBgm());
+  console.log("bgm investigation:", JSON.stringify(bgmInv));
   await advance(page, 3); /* 冒頭3ステップ → 空白演出の直前 */
   /* 4ステップ目「2時47分…」を送ると空白演出に入る */
   await page.click("#text-window"); await sleep(150);
@@ -49,10 +56,25 @@ async function clickChoice(page, text) {
   await page.screenshot({ path: path.join(__dirname, "02-silence.png") });
   const frozen = await page.evaluate(() => document.body.classList.contains("frozen"));
   console.log("silence frozen:", frozen);
+  await sleep(600);
+  const bgmSilence = await page.evaluate(() => window.__deadAirBgm());
+  console.log("bgm silence:", JSON.stringify(bgmSilence));
   await page.waitForFunction(() => document.querySelector("#silence-overlay").hidden, null, { timeout: 12000 });
   await sleep(500);
   const tc = await page.textContent("#timecode");
   console.log("timecode after silence:", tc);
+  await sleep(1200);
+  const bgmResume = await page.evaluate(() => window.__deadAirBgm());
+  console.log("bgm resume:", JSON.stringify(bgmResume));
+  /* SOUNDボタンでオフ→オン */
+  await page.click("#sound-toggle");
+  await sleep(600);
+  const bgmOff = await page.evaluate(() => window.__deadAirBgm());
+  console.log("bgm off:", JSON.stringify(bgmOff));
+  await page.click("#sound-toggle");
+  await sleep(1000);
+  const bgmOnAgain = await page.evaluate(() => window.__deadAirBgm());
+  console.log("bgm on again:", JSON.stringify(bgmOnAgain));
 
   for (let i = 0; i < 12 && (await page.locator("#choices .choice-btn").count()) === 0; i++) {
     await advance(page, 1);
@@ -99,6 +121,9 @@ async function clickChoice(page, text) {
   await sleep(500);
   await page.screenshot({ path: path.join(__dirname, "06-end.png") });
   console.log("end screen ok");
+  await sleep(1200);
+  const bgmEnd = await page.evaluate(() => window.__deadAirBgm());
+  console.log("bgm ending:", JSON.stringify(bgmEnd));
 
   /* スマホ幅でも崩れないか */
   const mobile = await browser.newPage({ viewport: { width: 390, height: 780 } });
@@ -111,6 +136,15 @@ async function clickChoice(page, text) {
 
   console.log("errors:", errors.length ? errors : "none");
   await browser.close();
-  if (errors.length || !frozen || resultOpen !== 1) process.exit(1);
+  const bgmOk =
+    bgmTitle.track === "title" && !bgmTitle.paused && bgmTitle.volume > 0.3 &&
+    bgmInv.track === "investigation" && !bgmInv.paused && bgmInv.volume > 0.1 &&
+    bgmSilence.paused &&
+    !bgmResume.paused && bgmResume.volume > 0.25 &&
+    bgmOff.paused && !bgmOff.on &&
+    !bgmOnAgain.paused && bgmOnAgain.on &&
+    bgmEnd.track === "ending" && !bgmEnd.paused;
+  console.log("bgm ok:", bgmOk);
+  if (errors.length || !frozen || resultOpen !== 1 || !bgmOk) process.exit(1);
   console.log("PASS");
 })().catch((e) => { console.error("FAIL", e); process.exit(1); });
