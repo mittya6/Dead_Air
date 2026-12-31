@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>デッドエア — DEAD AIR</title>
 <meta name="description" content="記録と信号でできた、無機質な画面のアドベンチャーゲーム。深夜2時47分、47秒間の無音の放送。">
-<link rel="stylesheet" href="css/style.css?v=20261231a">
+<link rel="stylesheet" href="css/style.css?v=20261231b">
 </head>
 <body>
 <div id="app">
@@ -37,6 +37,7 @@
 
   <!-- 会話・地の文ウィンドウ -->
   <section id="text-window" hidden>
+    <img id="speaker-face" alt="" hidden>
     <div id="speaker"></div>
     <p id="text-body"></p>
     <div id="choices"></div>
@@ -59,7 +60,7 @@
       <canvas id="title-wave" class="wave-canvas" data-mode="title" width="640" height="72"></canvas>
       <p class="title-lead">深夜2時47分。防災無線に、47秒間の無音が流れた。<br>同じ時刻、警備員が一人、転落死していた。</p>
       <button id="start-button" type="button">記録を開く</button>
-      <p class="title-note">クリック／タップ／Enter で文章送り。窓はタイトルバーをドラッグして動かせます。<br>第1章「デッドエア」冒頭の最小版です。画像・音楽は仮のものです。</p>
+      <p class="title-note">クリック／タップ／Enter で文章送り。窓はタイトルバーをドラッグして動かせます。<br>第1章「デッドエア」冒頭の最小版です。音楽は仮のものです。</p>
     </div>
   </div>
 
@@ -73,7 +74,7 @@
     </div>
   </div>
 </div>
-<script src="js/scenario.js?v=20261231a"></script>
-<script src="js/engine.js?v=20261231a"></script>
+<script src="js/scenario.js?v=20261231b"></script>
+<script src="js/engine.js?v=20261231b"></script>
 </body>
 </html>

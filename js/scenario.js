@@ -35,8 +35,7 @@ const WINDOWS = {
     pos: { left: "62%", top: "34%" },
     body: `
       <div class="photo-slot" data-image-slot="makabe-takashi">
-        <!-- 画像差し替え位置：assets/img/makabe-takashi.png を置いて img を有効化 -->
-        <span class="slot-label">IMAGE SLOT: 真壁 孝 / 証明写真</span>
+        <img src="assets/img/makabe-takashi.png" alt="真壁 孝の証明写真">
       </div>
       <table>
         <tr><th>職業</th><td>警備員（元・港湾労働者）</td></tr>
@@ -48,6 +47,7 @@ const WINDOWS = {
     title: "防犯カメラ網 ログ — CAM-04 北ゲート",
     pos: { left: "3%", top: "30%" },
     body: `
+      <img class="cam-still" src="assets/img/cam-north-gate.png" alt="CAM-04 北ゲートの監視映像">
       <table>
         <tr><th>02:46:58</th><td>フレーム正常。巡回中の真壁が通過</td></tr>
         <tr><th>02:46:59</th><td>フレーム正常</td></tr>

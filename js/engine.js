@@ -8,6 +8,11 @@ const stage = $("#stage");
 const taskbar = $("#taskbar");
 const textWindow = $("#text-window");
 const speakerEl = $("#speaker");
+const speakerFaceEl = $("#speaker-face");
+const SPEAKER_FACES = {
+  "相沢 透": "assets/img/aizawa-toru.png",
+  "桐生 凛": "assets/img/kiryu-rin.png"
+};
 const textEl = $("#text-body");
 const choicesEl = $("#choices");
 const nextEl = $("#next-indicator");
@@ -22,11 +27,19 @@ const CAM_NAMES = ["CAM-01 港湾入口", "CAM-02 旧市街", "CAM-03 商業ビ�
   "CAM-05 埋立地東", "CAM-06 駅前", "CAM-07 建設現場", "CAM-08 防波堤",
   "CAM-09 中央通り", "CAM-10 倉庫街", "CAM-11 連絡橋", "CAM-12 市役所前"];
 const camTiles = [];
+const CAM_IMAGES = [
+  "assets/img/cam-port.png",
+  "assets/img/cam-north-gate.png",
+  "assets/img/key-visual.png"
+];
 (function buildCamGrid() {
   const grid = $("#cam-grid");
-  CAM_NAMES.forEach((name) => {
+  CAM_NAMES.forEach((name, i) => {
     const tile = document.createElement("div");
     tile.className = "cam-tile";
+    tile.style.backgroundImage =
+      `linear-gradient(rgba(5,8,12,.28), rgba(5,8,12,.42)), url("${CAM_IMAGES[i % CAM_IMAGES.length]}")`;
+    tile.style.backgroundPosition = `${(i % 4) * 33}% ${(Math.floor(i / 4)) * 50}%`;
     tile.innerHTML = `<span class="cam-label">${name}</span>
       <div class="silhouette"></div>
       <canvas class="noise" width="160" height="100"></canvas>
@@ -208,6 +221,10 @@ function showText(who, text) {
   return new Promise((resolve) => {
     speakerEl.textContent = who || "";
     speakerEl.classList.toggle("amber", who === "佐伯 厳");
+    const face = SPEAKER_FACES[who];
+    speakerFaceEl.hidden = !face;
+    if (face) speakerFaceEl.src = face;
+    textWindow.classList.toggle("has-face", !!face);
     currentFullText = text;
     textEl.textContent = "";
     nextEl.style.visibility = "hidden";
@@ -310,6 +327,8 @@ async function recordsGate() {
   const remaining = new Map(RECORD_GATE.map((r) => [r.id, r]));
   while (remaining.size > 0) {
     speakerEl.textContent = "";
+    speakerFaceEl.hidden = true;
+    textWindow.classList.remove("has-face");
     textEl.textContent = remaining.size === RECORD_GATE.length
       ? "どの記録から開く？"
       : `あと${remaining.size}件。どの記録を開く？`;
@@ -331,6 +350,8 @@ async function recordsGate() {
 async function compareGate() {
   for (;;) {
     speakerEl.textContent = "";
+    speakerFaceEl.hidden = true;
+    textWindow.classList.remove("has-face");
     textEl.textContent = "突き合わせる記録を二つ選んで、「照合する」を押してほしい。";
     nextEl.style.visibility = "hidden";
     const selected = new Set();
